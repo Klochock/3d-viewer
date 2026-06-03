@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>3D Viewer</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #000;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    color: #e2e8f0;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 15px;
+    gap: 15px;
+    position: relative;
+    z-index: 1;
+}
+
+.main-content {
+    display: flex;
+    flex: 1;
+    gap: 20px;
+    min-height: 0;
+}
+
+.canvas-container {
+    flex: 3;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    background: #0d1321;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.canvas-container canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.sidebar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 320px;
+}
+
+/* Панель управления */
+.control-panel {
+    background: rgba(30, 41, 59, 0.8);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+}
+
+.control-panel h3 {
+    margin-bottom: 20px;
+    font-size: 16px;
+    color: #60a5fa;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.control-btn {
+    background: linear-gradient(135deg, #334155, #475569);
+    border: none;
+    color: white;
+    padding: 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.control-btn:hover {
+    background: linear-gradient(135deg, #475569, #64748b);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(96, 165, 250, 0.15);
+}
+
+.control-btn.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25);
+}
+
+.control-btn .status {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.speed-control {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.speed-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    padding: 10px 5px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    text-align: center;
+}
+
+.speed-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+.speed-btn.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #2563eb;
+}
+
+.reset-btn {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    margin-top: 10px;
+}
+
+.reset-btn:hover {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.2);
+}
+
+/* Панель моделей */
+.models-panel {
+    flex: 2;
+    background: rgba(30, 41, 59, 0.8);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+}
+
+.models-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+.models-header h3 {
+    color: #60a5fa;
+    font-size: 16px;
+    margin: 0;
+}
+
+.models-list {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    padding-right: 5px;
+}
+
+.model-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    padding: 15px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 13px;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 80px;
+    justify-content: center;
+}
+
+.model-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(96, 165, 250, 0.3);
+    transform: translateY(-2px);
+}
+
+.model-btn.active {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(37, 99, 235, 0.1));
+    border-color: #3b82f6;
+    color: #60a5fa;
+}
+
+.model-name {
+    font-weight: 500;
+    word-break: break-word;
+    text-align: center;
+}
+
+.model-format {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 8px;
+    border-radius: 12px;
+    color: #94a3b8;
+}
+
+.format-gltf {
+    background: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+}
+
+.format-glb {
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+}
+
+/* Пагинация */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.page-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.page-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+.page-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.page-info {
+    font-size: 13px;
+    color: #94a3b8;
+    min-width: 100px;
+    text-align: center;
+}
+
+/* Информационная панель */
+.info-panel {
+    background: rgba(30, 41, 59, 0.8);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+}
+
+.info-panel h3 {
+    color: #10b981;
+    margin-bottom: 15px;
+    font-size: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.info-label {
+    color: #94a3b8;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.info-value {
+    color: #f1f5f9;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Верхняя панель */
+.top-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: rgba(30, 41, 59, 0.8);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+}
+
+.model-info {
+    color: #f1f5f9;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.stats {
+    color: #60a5fa;
+    font-size: 13px;
+    background: rgba(96, 165, 250, 0.1);
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+/* Загрузка */
+.loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.95);
+    color: #60a5fa;
+    padding: 30px 40px;
+    border-radius: 15px;
+    z-index: 100;
+    font-size: 16px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(96, 165, 250, 0.2);
+    min-width: 250px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.hidden {
+    display: none;
+}
+
+.error {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(220, 38, 38, 0.95);
+    color: white;
+    padding: 30px 40px;
+    border-radius: 15px;
+    z-index: 100;
+    font-size: 16px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    min-width: 300px;
+    box-shadow: 0 8px 32px rgba(220, 38, 38, 0.3);
+}
+
+/* Иконки */
+.control-btn::before {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask-size: contain;
+    -webkit-mask-size: contain;
+}
+
+.rotate-btn::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z'/%3E%3C/svg%3E");
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z'/%3E%3C/svg%3E");
+}
+
+.reset-btn::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'/%3E%3C/svg%3E");
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'/%3E%3C/svg%3E");
+}
+
+/* Скроллбар */
+.models-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.models-list::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+}
+
+.models-list::-webkit-scrollbar-thumb {
+    background: #3b82f6;
+    border-radius: 3px;
+}
+
+.models-list::-webkit-scrollbar-thumb:hover {
+    background: #2563eb;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="top-panel">
+        <div class="model-info" id="model-info">No model selected</div>
+        <div class="stats" id="stats">-</div>
+    </div>
+    
+    <div class="main-content">
+        <div class="canvas-container" id="canvas-container">
+            <div class="loading hidden" id="loading">Loading model...</div>
+            <div class="error hidden" id="error"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="control-panel">
+                <h3>Rotation Control</h3>
+                <div class="control-group">
+                    <button class="control-btn rotate-btn" id="rotate-btn" onclick="toggleAutoRotate()">
+                        <span>Auto Rotation</span>
+                        <span class="status" id="rotate-status">OFF</span>
+                    </button>
+                    
+                    <div class="speed-control">
+                        <button class="speed-btn" id="speed-slow" onclick="setRotationSpeed(0.5)">0.5x</button>
+                        <button class="speed-btn active" id="speed-normal" onclick="setRotationSpeed(1)">1x</button>
+                        <button class="speed-btn" id="speed-fast" onclick="setRotationSpeed(2)">2x</button>
+                        <button class="speed-btn" id="speed-veryfast" onclick="setRotationSpeed(4)">4x</button>
+                    </div>
+                    
+                    <button class="control-btn reset-btn" onclick="resetView()">
+                        <span>Reset View</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="models-panel">
+                <div class="models-header">
+                    <h3>Available Models</h3>
+                    <div class="page-info" id="page-info">Page 1 of 1</div>
+                </div>
+                <div class="models-list" id="models-list">
+                    <!-- Models will be loaded here -->
+                </div>
+                
+                <div class="pagination">
+                    <button class="page-btn" id="prev-page" onclick="changePage(-1)" disabled>‹</button>
+                    <div id="page-numbers"></div>
+                    <button class="page-btn" id="next-page" onclick="changePage(1)" disabled>›</button>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <h3>Model Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Format</span>
+                        <span class="info-value" id="format-info">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Polygons</span>
+                        <span class="info-value" id="polygons-info">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Textures</span>
+                        <span class="info-value" id="textures-info">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Status</span>
+                        <span class="info-value" id="status-info">Ready</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://unpkg.com/three@0.139.0/build/three.module.js",
+        "OrbitControls": "https://unpkg.com/three@0.139.0/examples/jsm/controls/OrbitControls.js",
+        "GLTFLoader": "https://unpkg.com/three@0.139.0/examples/jsm/loaders/GLTFLoader.js",
+        "DRACOLoader": "https://unpkg.com/three@0.139.0/examples/jsm/loaders/DRACOLoader.js"
+    }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'OrbitControls';
+import { GLTFLoader } from 'GLTFLoader';
+import { DRACOLoader } from 'DRACOLoader';
+
+// Конфигурация
+const CONFIG = {
+    modelsFolder: 'models',
+    apiEndpoint: 'api/models-list.php',
+    modelsPerPage: 6,
+    rotationSpeeds: {
+        slow: 0.5,
+        normal: 1,
+        fast: 2,
+        veryfast: 4
+    }
+};
+
+// Состояние приложения
+const state = {
+    scene: null,
+    camera: null,
+    renderer: null,
+    controls: null,
+    currentModel: null,
+    availableModels: [],
+    currentPage: 1,
+    totalPages: 1,
+    autoRotate: false,
+    rotationSpeed: 1,
+    skyMesh: null,
+    clock: null
+};
+
+// Инициализация сцены
+function initScene() {
+    const container = document.getElementById('canvas-container');
+    
+    // Создаем сцену
+    state.scene = new THREE.Scene();
+    state.scene.background = null; // Отключаем фон сцены
+
+    // Камера
+    state.camera = new THREE.PerspectiveCamera(
+        60,
+        container.offsetWidth / container.offsetHeight,
+        0.1,
+        10000
+    );
+    state.camera.position.set(8, 5, 12);
+
+    // Рендерер
+    state.renderer = new THREE.WebGLRenderer({ 
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance"
+    });
+    state.renderer.setSize(container.offsetWidth, container.offsetHeight);
+    state.renderer.shadowMap.enabled = true;
+    state.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    state.renderer.outputEncoding = THREE.sRGBEncoding;
+    state.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    state.renderer.toneMappingExposure = 1.0;
+    container.appendChild(state.renderer.domElement);
+
+    // Контролы камеры
+    state.controls = new OrbitControls(state.camera, state.renderer.domElement);
+    state.controls.autoRotate = state.autoRotate;
+    state.controls.autoRotateSpeed = state.rotationSpeed;
+    state.controls.enableDamping = true;
+    state.controls.dampingFactor = 0.05;
+    state.controls.minDistance = 1;
+    state.controls.maxDistance = 10000;
+    state.controls.maxPolarAngle = Math.PI;
+
+    // Создаем небо с шейдером
+    createSkySphere();
+
+    // Пол
+    const planeGeometry = new THREE.PlaneGeometry(1000, 1000);
+    const planeMaterial = new THREE.MeshStandardMaterial({ 
+        color: "#1e293b",
+        roughness: 0.8,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.7
+    });
+    const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+    plane.receiveShadow = true;
+    plane.position.set(0, -0.5, 0);
+    plane.rotation.x = -Math.PI / 2;
+    state.scene.add(plane);
+
+    // Сетка
+    const gridHelper = new THREE.GridHelper(100, 100, 0x334155, 0x1e293b);
+    gridHelper.position.y = -0.49;
+    state.scene.add(gridHelper);
+
+    // Освещение
+    setupLighting();
+
+    // Часы для анимации
+    state.clock = new THREE.Clock();
+
+    // Обработчик изменения размера окна
+    window.addEventListener('resize', onWindowResize);
+
+    // Анимация
+    function animate() {
+        requestAnimationFrame(animate);
+        
+        // Обновляем время в шейдере неба
+        if (state.skyMesh && state.skyMesh.material.uniforms) {
+            state.skyMesh.material.uniforms.time.value = state.clock.getElapsedTime();
+        }
+        
+        state.controls.update();
+        state.renderer.render(state.scene, state.camera);
+    }
+    animate();
+}
+
+// Создание сферического неба с шейдером
+function createSkySphere() {
+    // Вершинный шейдер для сферы
+    const vertexShader = `
+        varying vec3 vWorldPosition;
+        
+        void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `;
+    
+    // Фрагментный шейдер (адаптированный из Shadertoy)
+    const fragmentShader = `
+        uniform float time;
+        varying vec3 vWorldPosition;
+        
+        #define USE_LIGHT 0
+        mat3 m = mat3( 0.00, 0.80, 0.60,
+                      -0.80, 0.36, -0.48,
+                      -0.60, -0.48, 0.64);
+        
+        float hash(float n) {
+            return fract(sin(n) * 43758.5453);
+        }
+        
+        float noise(in vec3 x) {
+            vec3 p = floor(x);
+            vec3 f = fract(x);
+           
+            f = f * f * (3.0 - 2.0 * f);
+           
+            float n = p.x + p.y * 57.0 + 113.0 * p.z;
+           
+            float res = mix(mix(mix(hash(n + 0.0), hash(n + 1.0), f.x),
+                                mix(hash(n + 57.0), hash(n + 58.0), f.x), f.y),
+                            mix(mix(hash(n + 113.0), hash(n + 114.0), f.x),
+                                mix(hash(n + 170.0), hash(n + 171.0), f.x), f.y), f.z);
+            return res;
+        }
+        
+        float fbm(vec3 p) {
+            float f;
+            f = 0.5000 * noise(p); p = m * p * 2.02;
+            f += 0.2500 * noise(p); p = m * p * 2.03;
+            f += 0.1250 * noise(p);
+            return f;
+        }
+        
+        float scene(in vec3 pos) {
+            return 0.1 - length(pos) * 0.05 + fbm(pos * 0.3);
+        }
+        
+        vec3 getNormal(in vec3 p) {
+            const float e = 0.01;
+            return normalize(vec3(scene(vec3(p.x + e, p.y, p.z)) - scene(vec3(p.x - e, p.y, p.z)),
+                                  scene(vec3(p.x, p.y + e, p.z)) - scene(vec3(p.x, p.y - e, p.z)),
+                                  scene(vec3(p.x, p.y, p.z + e)) - scene(vec3(p.x, p.y, p.z - e))));
+        }
+        
+        mat3 camera(vec3 ro, vec3 ta) {
+            vec3 cw = normalize(ta - ro);
+            vec3 cp = vec3(0.0, 1.0, 0.0);
+            vec3 cu = cross(cw, cp);
+            vec3 cv = cross(cu, cw);
+            return mat3(cu, cv, cw);
+        }
+        
+        void main() {
+            // Используем позицию в мировых координатах как направление луча
+            vec3 rayDir = normalize(vWorldPosition - cameraPosition);
+            
+            vec2 mo = vec2(time * 0.1, cos(time * 0.25) * 3.0);
+           
+            // Настройки камеры для облаков
+            float camDist = 25.0;
+            vec3 ta = vec3(0.0, 1.0, 0.0);
+            vec3 ro = camDist * normalize(vec3(cos(2.75 - 3.0 * mo.x), 0.7 - 1.0 * (mo.y - 1.0), sin(2.75 - 3.0 * mo.x)));
+           
+            float targetDepth = 1.3;
+            mat3 c = camera(ro, ta);
+            
+            // Преобразуем направление луча в пространство камеры облаков
+            vec3 dir = c * rayDir;
+           
+            // Параметры ray marching
+            const int sampleCount = 32;
+            const int sampleLightCount = 4;
+            const float eps = 0.01;
+           
+            float zMax = 40.0;
+            float zstep = zMax / float(sampleCount);
+           
+            float zMaxl = 20.0;
+            float zstepl = zMaxl / float(sampleLightCount);
+           
+            vec3 p = ro;
+            float T = 1.0;
+            float absorption = 80.0;
+            vec3 sun_direction = normalize(vec3(1.0, 0.0, 0.0));
+            vec4 color = vec4(0.0);
+           
+            for (int i = 0; i < sampleCount; i++) {
+                float density = scene(p);
+               
+                if (density > 0.0) {
+                    float tmp = density / float(sampleCount);
+                    T *= 1.0 - (tmp * absorption);
+                   
+                    if (T <= 0.01) {
+                        break;
+                    }
+                   
+                    #if USE_LIGHT == 1
+                    float Tl = 1.0;
+                    vec3 lp = p;
+                   
+                    for (int j = 0; j < sampleLightCount; j++) {
+                        float densityLight = scene(lp);
+                       
+                        if (densityLight > 0.0) {
+                            float tmpl = densityLight / float(sampleCount);
+                            Tl *= 1.0 - (tmpl * absorption);
+                        }
+                       
+                        if (Tl <= 0.01) {
+                            break;
+                        }
+                       
+                        lp += sun_direction * zstepl;
+                    }
+                    #endif
+                   
+                    float opacity = 40.0;
+                    float k = opacity * tmp * T;
+                    vec4 cloudColor = vec4(0.9, 0.95, 1.0, 1.0);
+                    vec4 col1 = cloudColor * k;
+                   
+                    #if USE_LIGHT == 1
+                    float opacityl = 20.0;
+                    float kl = opacityl * tmp * T * Tl;
+                    vec4 lightColor = vec4(1.0, 0.7, 0.9, 1.0);
+                    vec4 col2 = lightColor * kl;
+                    #else
+                    vec4 col2 = vec4(0.0);
+                    #endif
+                   
+                    color += col1 + col2;
+                }
+               
+                p += dir * zstep;
+            }
+           
+            // Градиентный фон неба
+            vec3 bg = mix(vec3(0.2, 0.1, 0.4), vec3(0.4, 0.4, 0.8), 1.0 - (rayDir.y + 1.0) * 0.5);
+            color.rgb = mix(bg, color.rgb, color.a);
+           
+            // Добавляем звезды на дальнем фоне
+            float stars = pow(noise(rayDir * 100.0), 100.0);
+            color.rgb += vec3(stars * 0.5);
+           
+            gl_FragColor = vec4(color.rgb, 1.0);
+        }
+    `;
+    
+    // Создаем геометрию сферы (внутренняя сторона)
+    const geometry = new THREE.SphereGeometry(5000, 64, 64);
+    
+    // Создаем шейдерный материал
+    const material = new THREE.ShaderMaterial({
+        vertexShader: vertexShader,
+        fragmentShader: fragmentShader,
+        side: THREE.BackSide, // Рендерим внутреннюю сторону
+        uniforms: {
+            time: { value: 0.0 },
+            cameraPosition: { value: new THREE.Vector3() }
+        },
+        transparent: true,
+        depthWrite: false
+    });
+    
+    // Создаем меш сферы
+    state.skyMesh = new THREE.Mesh(geometry, material);
+    state.scene.add(state.skyMesh);
+}
+
+// Настройка освещения
+function setupLighting() {
+    // Основной свет
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    mainLight.position.set(20, 30, 10);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.width = 2048;
+    mainLight.shadow.mapSize.height = 2048;
+    mainLight.shadow.camera.left = -30;
+    mainLight.shadow.camera.right = 30;
+    mainLight.shadow.camera.top = 30;
+    mainLight.shadow.camera.bottom = -30;
+    state.scene.add(mainLight);
+
+    // Заполняющий свет
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    fillLight.position.set(-20, 20, -10);
+    state.scene.add(fillLight);
+
+    // Ambient light
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    state.scene.add(ambientLight);
+}
+
+// Изменение размера окна
+function onWindowResize() {
+    const container = document.getElementById('canvas-container');
+    state.camera.aspect = container.offsetWidth / container.offsetHeight;
+    state.camera.updateProjectionMatrix();
+    state.renderer.setSize(container.offsetWidth, container.offsetHeight);
+}
+
+// Загрузка списка моделей
+async function loadModelsList() {
+    try {
+        const response = await fetch(CONFIG.apiEndpoint);
+        if (!response.ok) throw new Error('Failed to fetch models list');
+        const models = await response.json();
+        
+        if (models.error) {
+            throw new Error(models.error);
+        }
+        
+        console.log('Raw models from API:', models);
+        
+        // Фильтруем только поддерживаемые форматы
+        const supportedModels = models.filter(model => {
+            if (!model.path) return false;
+            const path = model.path.toLowerCase();
+            const isGLTF = path.endsWith('.gltf');
+            const isGLB = path.endsWith('.glb');
+            
+            if (!isGLTF && !isGLB) {
+                console.log('Skipping unsupported format:', model.path);
+                return false;
+            }
+            
+            return true;
+        });
+        
+        console.log('Supported models:', supportedModels);
+        
+        state.availableModels = supportedModels;
+        state.totalPages = Math.max(1, Math.ceil(supportedModels.length / CONFIG.modelsPerPage));
+        updatePagination();
+        renderModelsList();
+        
+        // Загружаем первую модель если есть
+        if (supportedModels.length > 0) {
+            setTimeout(() => loadModel(supportedModels[0]), 500);
+        }
+        
+    } catch (error) {
+        console.error('Error loading models list:', error);
+        createFallbackModelsList();
+    }
+}
+
+// Создание резервного списка моделей
+function createFallbackModelsList() {
+    const fallbackModels = [
+        { name: "Shiba GLB", path: "models/shiba.glb", folder: "" },
+        { name: "Demo GLTF", path: "models/demo/scene.gltf", folder: "demo" },
+        { name: "Car GLB", path: "models/car/model.glb", folder: "car" },
+        { name: "Character GLTF", path: "models/character/model.gltf", folder: "character" }
+    ];
+    
+    // Фильтруем существующие модели
+    const existingModels = [];
+    
+    fallbackModels.forEach(model => {
+        if (model.name && model.path) {
+            existingModels.push(model);
+        }
+    });
+    
+    state.availableModels = existingModels;
+    state.totalPages = Math.max(1, Math.ceil(existingModels.length / CONFIG.modelsPerPage));
+    updatePagination();
+    renderModelsList();
+    
+    // Загружаем первую модель если есть
+    if (existingModels.length > 0) {
+        setTimeout(() => loadModel(existingModels[0]), 500);
+    }
+}
+
+// Отображение списка моделей с пагинацией
+function renderModelsList() {
+    const modelsList = document.getElementById('models-list');
+    modelsList.innerHTML = '';
+    
+    const startIndex = (state.currentPage - 1) * CONFIG.modelsPerPage;
+    const endIndex = startIndex + CONFIG.modelsPerPage;
+    const pageModels = state.availableModels.slice(startIndex, endIndex);
+    
+    pageModels.forEach((model, index) => {
+        const globalIndex = startIndex + index;
+        
+        const button = document.createElement('button');
+        button.className = 'model-btn';
+        button.dataset.index = globalIndex;
+        
+        // Определяем формат
+        const isGLB = model.path.toLowerCase().endsWith('.glb');
+        const format = isGLB ? 'GLB' : 'GLTF';
+        const formatClass = isGLB ? 'format-glb' : 'format-gltf';
+        
+        button.innerHTML = `
+            <div class="model-name">${model.name}</div>
+            <div class="model-format ${formatClass}">${format}</div>
+        `;
+        
+        button.onclick = () => loadModel(model);
+        
+        // Проверяем, активна ли эта модель
+        if (state.currentModel && state.currentModel.userData?.modelPath === model.path) {
+            button.classList.add('active');
+        }
+        
+        modelsList.appendChild(button);
+    });
+    
+    updatePageInfo();
+}
+
+// Обновление информации о странице
+function updatePageInfo() {
+    document.getElementById('page-info').textContent = 
+        `Page ${state.currentPage} of ${state.totalPages}`;
+    
+    // Обновляем кнопки навигации
+    document.getElementById('prev-page').disabled = state.currentPage === 1;
+    document.getElementById('next-page').disabled = state.currentPage === state.totalPages;
+    
+    // Обновляем номера страниц
+    const pageNumbers = document.getElementById('page-numbers');
+    pageNumbers.innerHTML = '';
+    
+    // Показываем максимум 5 страниц
+    const startPage = Math.max(1, state.currentPage - 2);
+    const endPage = Math.min(state.totalPages, startPage + 4);
+    
+    for (let i = startPage; i <= endPage; i++) {
+        const pageBtn = document.createElement('button');
+        pageBtn.className = `page-btn ${i === state.currentPage ? 'active' : ''}`;
+        pageBtn.textContent = i;
+        pageBtn.onclick = () => goToPage(i);
+        pageNumbers.appendChild(pageBtn);
+    }
+}
+
+// Переход на страницу
+function goToPage(page) {
+    if (page < 1 || page > state.totalPages || page === state.currentPage) return;
+    
+    state.currentPage = page;
+    renderModelsList();
+}
+
+// Изменение страницы
+function changePage(delta) {
+    goToPage(state.currentPage + delta);
+}
+
+// Универсальная загрузка модели (GLTF и GLB)
+async function loadModel(model) {
+    if (!model || !model.path) {
+        showError('Invalid model data');
+        return;
+    }
+    
+    const loadingElement = document.getElementById('loading');
+    const errorElement = document.getElementById('error');
+    
+    loadingElement.textContent = `Loading ${model.name}...`;
+    loadingElement.classList.remove('hidden');
+    errorElement.classList.add('hidden');
+    
+    updateStatusInfo('Loading...');
+    
+    // Определяем формат
+    const isGLB = model.path.toLowerCase().endsWith('.glb');
+    const format = isGLB ? 'GLB' : 'GLTF';
+    
+    console.log(`Loading ${format} model: ${model.path}`);
+    
+    // Обновляем информацию о формате
+    document.getElementById('format-info').textContent = format;
+    
+    // Удаляем старую модель если есть
+    if (state.currentModel) {
+        state.scene.remove(state.currentModel);
+        cleanupModel(state.currentModel);
+        state.currentModel = null;
+    }
+    
+    try {
+        // Проверяем доступность файла
+        const fileExists = await checkFileExists(model.path);
+        if (!fileExists) {
+            throw new Error(`File not found: ${model.path}. Please check the file exists and is accessible.`);
+        }
+        
+        console.log(`File ${model.path} exists, starting load...`);
+        
+        // Создаем загрузчик
+        const loader = new GLTFLoader();
+        
+        // Для GLB файлов используем Draco декодер
+        if (isGLB) {
+            console.log('Setting up DRACO loader for GLB file');
+            try {
+                const dracoLoader = new DRACOLoader();
+                dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.5/');
+                dracoLoader.setWorkerLimit(1);
+                loader.setDRACOLoader(dracoLoader);
+            } catch (dracoError) {
+                console.warn('DRACO loader failed, trying without Draco:', dracoError);
+            }
+        }
+        
+        // Настраиваем путь для ресурсов
+        loader.setPath(getBasePath(model.path));
+        
+        // Загружаем модель
+        const gltf = await new Promise((resolve, reject) => {
+            loader.load(
+                getFileName(model.path),
+                (gltf) => {
+                    console.log(`${format} model loaded successfully`);
+                    resolve(gltf);
+                },
+                (progress) => {
+                    if (progress.lengthComputable) {
+                        const percent = (progress.loaded / progress.total * 100).toFixed(1);
+                        loadingElement.textContent = `Loading ${model.name}... ${percent}%`;
+                    }
+                },
+                (error) => {
+                    console.error(`${format} loader error:`, error);
+                    reject(new Error(`Failed to load ${format} model: ${error.message}`));
+                }
+            );
+        });
+        
+        // Применяем модель
+        state.currentModel = gltf.scene;
+        state.currentModel.userData = { 
+            modelPath: model.path, 
+            modelName: model.name,
+            format: format
+        };
+        
+        console.log(`Model scene loaded:`, state.currentModel);
+        
+        // Исправляем материалы и текстуры
+        await fixMaterialsAndTextures(state.currentModel, model.path);
+        
+        // Позиционируем модель
+        positionModel(state.currentModel);
+        
+        // Добавляем в сцену
+        state.scene.add(state.currentModel);
+        
+        // Обновляем статистику
+        updateModelStats(state.currentModel);
+        
+        // Обновляем интерфейс
+        document.getElementById('model-info').textContent = model.name;
+        
+        // Сбрасываем камеру
+        focusCameraOnModel();
+        
+        // Обновляем активные кнопки
+        updateActiveModelButtons(model.path);
+        
+        loadingElement.classList.add('hidden');
+        updateStatusInfo('Loaded');
+        
+        console.log(`Model ${model.name} (${format}) successfully loaded and displayed`);
+        
+    } catch (error) {
+        console.error(`Error loading ${format} model "${model.name}":`, error);
+        
+        loadingElement.classList.add('hidden');
+        showError(`Error loading ${model.name}: ${error.message}`);
+        updateStatusInfo('Failed');
+    }
+}
+
+// Получение базового пути из полного пути
+function getBasePath(fullPath) {
+    const lastSlash = fullPath.lastIndexOf('/');
+    if (lastSlash === -1) return './';
+    return fullPath.substring(0, lastSlash + 1);
+}
+
+// Получение имени файла из полного пути
+function getFileName(fullPath) {
+    const lastSlash = fullPath.lastIndexOf('/');
+    if (lastSlash === -1) return fullPath;
+    return fullPath.substring(lastSlash + 1);
+}
+
+// Проверка существования файла
+async function checkFileExists(url) {
+    try {
+        console.log(`Checking if file exists: ${url}`);
+        const response = await fetch(url, { method: 'HEAD' });
+        console.log(`File check response: ${response.status} ${response.statusText}`);
+        return response.ok;
+    } catch (error) {
+        console.error(`File check failed for ${url}:`, error);
+        return false;
+    }
+}
+
+// Показать ошибку
+function showError(message) {
+    const errorElement = document.getElementById('error');
+    errorElement.textContent = message;
+    errorElement.classList.remove('hidden');
+    
+    setTimeout(() => {
+        errorElement.classList.add('hidden');
+    }, 5000);
+}
+
+// Исправление материалов и текстур для GLB/GLTF
+async function fixMaterialsAndTextures(model, modelPath) {
+    let textureCount = 0;
+    let fixedMaterials = 0;
+    
+    console.log('Fixing materials and textures...');
+    
+    function fixSingleMaterial(material) {
+        if (!material) return null;
+        
+        if (!material.isMaterial) {
+            console.log('Creating new MeshStandardMaterial for invalid material');
+            const newMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x888888,
+                roughness: 0.7,
+                metalness: 0.3
+            });
+            fixedMaterials++;
+            return newMaterial;
+        }
+        
+        if (material.map && material.map.isTexture) {
+            console.log('Fixing texture map');
+            material.map.encoding = THREE.sRGBEncoding;
+            textureCount++;
+        }
+        
+        if (material.emissiveMap && material.emissiveMap.isTexture) {
+            material.emissiveMap.encoding = THREE.sRGBEncoding;
+            textureCount++;
+        }
+        
+        if (material.normalMap && material.normalMap.isTexture) {
+            material.normalMap.encoding = THREE.LinearEncoding;
+            textureCount++;
+        }
+        
+        if (material.roughnessMap && material.roughnessMap.isTexture) {
+            material.roughnessMap.encoding = THREE.LinearEncoding;
+            textureCount++;
+        }
+        
+        if (material.metalnessMap && material.metalnessMap.isTexture) {
+            material.metalnessMap.encoding = THREE.LinearEncoding;
+            textureCount++;
+        }
+        
+        material.needsUpdate = true;
+        
+        if (!material.color) material.color = new THREE.Color(0x888888);
+        if (!material.emissive) material.emissive = new THREE.Color(0x000000);
+        if (material.transparent === undefined) material.transparent = false;
+        if (material.opacity === undefined) material.opacity = 1.0;
+        
+        fixedMaterials++;
+        return material;
+    }
+    
+    model.traverse((child) => {
+        if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            
+            if (child.material) {
+                if (Array.isArray(child.material)) {
+                    const fixedMaterialsArray = [];
+                    child.material.forEach(mat => {
+                        const fixedMat = fixSingleMaterial(mat);
+                        if (fixedMat) fixedMaterialsArray.push(fixedMat);
+                    });
+                    child.material = fixedMaterialsArray;
+                } else {
+                    const fixedMaterial = fixSingleMaterial(child.material);
+                    if (fixedMaterial) {
+                        child.material = fixedMaterial;
+                    }
+                }
+            }
+        }
+    });
+    
+    console.log(`Fixed ${fixedMaterials} materials, found ${textureCount} textures`);
+    
+    document.getElementById('textures-info').textContent = textureCount;
+}
+
+// Позиционирование модели
+// Позиционирование модели
+function positionModel(model) {
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    
+    console.log('Model bounding box:', { min: box.min, max: box.max, center, size });
+    
+    // Масштабирование
+    const maxDim = Math.max(size.x, size.y, size.z);
+    let scale = 1;
+    
+    if (maxDim > 0) {
+        if (maxDim < 0.5) {
+            scale = 10;
+        } else if (maxDim > 20) {
+            scale = 1 / (maxDim / 5);
+        } else {
+            scale = 3 / maxDim;
+        }
+    }
+    
+    console.log(`Applying scale: ${scale}`);
+    model.scale.setScalar(scale);
+    
+    // Пересчитываем bounding box после масштабирования
+    const newBox = new THREE.Box3().setFromObject(model);
+    
+    // Сбрасываем позицию модели
+    model.position.set(0, 0, 0);
+    
+    // Позиционируем модель так, чтобы она стояла на плоскости (y = -0.5)
+    // Плоскость находится на y = -0.5, модель должна стоять на ней
+    const planeY = -0.5; // Позиция плоскости
+    
+    // Вычисляем смещение, чтобы нижняя часть модели была на уровне плоскости
+    const modelBottom = newBox.min.y;
+    const offsetY = planeY - modelBottom;
+    
+    // Добавляем небольшой отступ, чтобы модель не пересекалась с плоскостью
+    const smallOffset = 0.001;
+    model.position.y = offsetY + smallOffset;
+    
+    console.log('Model positioned at:', model.position);
+    console.log(`Model bottom: ${modelBottom}, Plane Y: ${planeY}, Offset Y: ${offsetY}`);
+}
+
+// Обновление статистики модели
+function updateModelStats(model) {
+    let vertices = 0;
+    let triangles = 0;
+    let meshes = 0;
+    
+    model.traverse((child) => {
+        if (child.isMesh) {
+            meshes++;
+            if (child.geometry) {
+                const positions = child.geometry.attributes.position;
+                if (positions) {
+                    vertices += positions.count;
+                }
+                
+                const indices = child.geometry.index;
+                if (indices) {
+                    triangles += indices.count / 3;
+                } else if (positions) {
+                    triangles += positions.count / 3;
+                }
+            }
+        }
+    });
+    
+    const statsText = `${meshes} meshes, ${Math.round(triangles).toLocaleString()} triangles`;
+    document.getElementById('stats').textContent = statsText;
+    document.getElementById('polygons-info').textContent = Math.round(triangles).toLocaleString();
+    
+    console.log(`Model stats: ${meshes} meshes, ${vertices} vertices, ${Math.round(triangles)} triangles`);
+}
+
+// Фокусировка камеры
+function focusCameraOnModel() {
+    if (!state.currentModel) return;
+    
+    const box = new THREE.Box3().setFromObject(state.currentModel);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const fov = state.camera.fov * (Math.PI / 180);
+    let cameraDistance = Math.abs(maxDim / Math.sin(fov / 2));
+    
+    // Увеличиваем расстояние для комфортного просмотра
+    cameraDistance = Math.max(cameraDistance * 1.8, 5);
+    
+    // Устанавливаем камеру с учетом позиции модели
+    state.camera.position.set(
+        center.x + cameraDistance,
+        center.y + cameraDistance * 0.3,
+        center.z + cameraDistance
+    );
+    state.controls.target.copy(center);
+    state.controls.update();
+    
+    console.log(`Camera positioned at:`, state.camera.position, `target:`, center);
+}
+
+// Очистка модели
+function cleanupModel(model) {
+    if (!model) return;
+    
+    model.traverse((child) => {
+        if (child.isMesh) {
+            if (child.geometry) {
+                child.geometry.dispose();
+            }
+            if (child.material) {
+                if (Array.isArray(child.material)) {
+                    child.material.forEach(material => {
+                        if (material && material.dispose) material.dispose();
+                    });
+                } else if (child.material && child.material.dispose) {
+                    child.material.dispose();
+                }
+            }
+        }
+    });
+}
+
+// Обновление активных кнопок моделей
+function updateActiveModelButtons(modelPath) {
+    const buttons = document.querySelectorAll('.model-btn');
+    buttons.forEach(button => {
+        const index = parseInt(button.dataset.index);
+        const model = state.availableModels[index];
+        button.classList.toggle('active', model?.path === modelPath);
+    });
+}
+
+// Обновление статуса
+function updateStatusInfo(status) {
+    document.getElementById('status-info').textContent = status;
+}
+
+// Обновление пагинации
+function updatePagination() {
+    const pageInfo = `Page ${state.currentPage} of ${state.totalPages}`;
+    document.getElementById('page-info').textContent = pageInfo;
+    
+    const prevBtn = document.getElementById('prev-page');
+    const nextBtn = document.getElementById('next-page');
+    
+    prevBtn.disabled = state.currentPage === 1;
+    nextBtn.disabled = state.currentPage === state.totalPages;
+}
+
+// Управление автоповоротом
+function toggleAutoRotate() {
+    state.autoRotate = !state.autoRotate;
+    state.controls.autoRotate = state.autoRotate;
+    
+    const button = document.getElementById('rotate-btn');
+    const status = document.getElementById('rotate-status');
+    
+    status.textContent = state.autoRotate ? 'ON' : 'OFF';
+    button.classList.toggle('active', state.autoRotate);
+    
+    console.log(`Auto rotation: ${state.autoRotate ? 'ON' : 'OFF'}`);
+}
+
+// Установка скорости вращения
+function setRotationSpeed(speed) {
+    state.rotationSpeed = speed;
+    state.controls.autoRotateSpeed = speed;
+    
+    document.querySelectorAll('.speed-btn').forEach(btn => btn.classList.remove('active'));
+    
+    let speedId = 'speed-normal';
+    if (speed === 0.5) speedId = 'speed-slow';
+    else if (speed === 2) speedId = 'speed-fast';
+    else if (speed === 4) speedId = 'speed-veryfast';
+    
+    document.getElementById(speedId).classList.add('active');
+    
+    console.log(`Rotation speed set to: ${speed}x`);
+}
+
+// Сброс вида
+function resetView() {
+    if (state.currentModel) {
+        focusCameraOnModel();
+    } else {
+        state.camera.position.set(8, 5, 12);
+        state.controls.target.set(0, 0, 0);
+        state.controls.update();
+    }
+    console.log('View reset');
+}
+
+// Инициализация приложения
+async function initApp() {
+    try {
+        console.log('Initializing 3D Viewer...');
+        
+        // Инициализируем сцену
+        initScene();
+        
+        // Загружаем список моделей
+        await loadModelsList();
+        
+        console.log('Application initialized successfully');
+        
+    } catch (error) {
+        console.error('Failed to initialize app:', error);
+        document.getElementById('model-info').textContent = 'Initialization failed';
+        updateStatusInfo('Error');
+        
+        showError(`Initialization error: ${error.message}`);
+    }
+}
+
+// Запуск приложения
+document.addEventListener('DOMContentLoaded', initApp);
+
+// Экспортируем функции для глобального доступа
+window.toggleAutoRotate = toggleAutoRotate;
+window.setRotationSpeed = setRotationSpeed;
+window.resetView = resetView;
+window.loadModel = loadModel;
+window.goToPage = goToPage;
+window.changePage = changePage;
+
+</script>
+</body>
+</html>

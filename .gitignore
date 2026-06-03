@@ -1,0 +1,34 @@
+# 3D-модели (большие бинарные файлы)
+models/**/*.bin
+models/**/*.glb
+models/**/*.gltf
+models/**/*.png
+models/**/*.jpg
+models/**/*.jpeg
+models/**/*.hdr
+models/**/*.exr
+models/**/textures/*
+
+# Но сохраняем лицензии
+!models/**/license.txt
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+projectiles/
+nbproject/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Logs
+*.log
+npm-debug.log*
