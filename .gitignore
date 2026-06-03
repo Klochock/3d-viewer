@@ -1,16 +1,5 @@
-# 3D-модели (большие бинарные файлы)
-models/**/*.bin
-models/**/*.glb
-models/**/*.gltf
-models/**/*.png
-models/**/*.jpg
-models/**/*.jpeg
-models/**/*.hdr
-models/**/*.exr
-models/**/textures/*
-
-# Но сохраняем лицензии
-!models/**/license.txt
+# Qwen Code
+.qwen/
 
 # IDE
 .vscode/
